@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: spring-backend
+
+# ===== Étape 4 : configuration applicative (telle que fournie dans le lab) =====
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, metrics, prometheus
+  metrics:
+    tags:
+      application: spring-backend-api
+# ===== Complément : histogramme des durées HTTP (pour histogram_quantile) =====
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+# ===== Étape 14 : logs JSON structurés sur la console (Spring Boot >= 3.4) =====
+logging:
+  structured:
+    format:
+      console: logstash
+  level:
+    root: INFO

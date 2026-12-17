@@ -1,0 +1,31 @@
+# LAB14 - Étape 14 : agent de collecte Promtail
+# Lit les flux stdout/stderr des conteneurs Docker et les pousse vers Loki.
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: docker
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+        # Ne collecter que les conteneurs du projet LAB14
+        # (évite d'envoyer les anciens logs des autres labs, rejetés par Loki : "entry too far behind")
+        filters:
+          - name: label
+            values: ["com.docker.compose.project=lab14"]
+    relabel_configs:
+      # "/nodejs-backend" -> container_name="nodejs-backend"
+      - source_labels: ['__meta_docker_container_name']
+        regex: '/(.*)'
+        target_label: 'container_name'
+      - source_labels: ['__meta_docker_container_log_stream']
+        target_label: 'stream'
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_service']
+        target_label: 'service'

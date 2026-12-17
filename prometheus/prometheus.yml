@@ -1,0 +1,24 @@
+# ===== Étape 7 : configuration Prometheus (telle que fournie dans le lab) =====
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+# ----- Complément étape 17 : règles d'alerte Prometheus -----
+rule_files:
+  - /etc/prometheus/alert.rules.yml
+
+scrape_configs:
+  - job_name: 'spring-app'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['spring-backend:8080']
+
+  - job_name: 'nodejs-app'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['nodejs-backend:3000']
+
+  - job_name: 'laravel-app'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['laravel-backend:8000']

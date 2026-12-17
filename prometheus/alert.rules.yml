@@ -1,0 +1,63 @@
+# LAB14 - Étapes 17 et 19 : règles d'alerte évaluées par Prometheus
+# (visibles dans http://localhost:9090/alerts). Les mêmes expressions sont
+# utilisées pour créer les règles d'alerte dans Grafana.
+groups:
+  - name: lab14-alerts
+    rules:
+      # Étape 18 - scénario 3 : arrêt d'un conteneur
+      - alert: InstanceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} indisponible"
+          description: "La cible {{ $labels.instance }} ne répond plus depuis plus de 30 secondes."
+
+      # Étape 17 : taux d'erreur HTTP 5xx > 5 % sur 5 minutes (expression du lab)
+      - alert: HighHttp5xxErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.*"}[5m]))
+            /
+          sum(rate(http_requests_total[5m])) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Taux d'erreur HTTP 5xx supérieur à 5 %"
+
+      # Variante Spring Boot (métrique Micrometer)
+      - alert: SpringHighHttp5xxErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{application="spring-backend-api", status=~"5.."}[5m]))
+            /
+          sum(rate(http_server_requests_seconds_count{application="spring-backend-api"}[5m])) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Spring Boot : taux d'erreur 5xx supérieur à 5 %"
+
+      # Variante Node.js (métrique prom-client)
+      - alert: NodeHighHttp5xxErrorRate
+        expr: |
+          sum(rate(nodejs_http_requests_total{status=~"5.."}[5m]))
+            /
+          sum(rate(nodejs_http_requests_total[5m])) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Node.js : taux d'erreur 5xx supérieur à 5 %"
+
+      # Étape 19 - Exercice 2 : mémoire heap JVM > 85 % pendant plus de 2 minutes
+      - alert: JvmHeapUsageCritical
+        expr: |
+          sum by (application) (jvm_memory_used_bytes{area="heap"})
+            /
+          sum by (application) (jvm_memory_max_bytes{area="heap"} > 0) > 0.85
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Mémoire heap JVM supérieure à 85 % depuis plus de 2 minutes"

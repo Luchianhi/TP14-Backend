@@ -1,0 +1,135 @@
+# =====================================================================
+# LAB14 - Monitoring, observabilité et centralisation des logs
+# Prometheus + Grafana + Loki + Promtail + Tempo + 3 API backend
+#
+# Lancement : docker-compose up -d        (ou : docker compose up -d)
+# =====================================================================
+version: '3.8'
+
+services:
+  # ------------------------------------------------------------------
+  # Étape 9 : outils d'observabilité (tels que fournis dans le lab)
+  # ------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.45.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      # Complément étape 17 : règles d'alerte
+      - ./prometheus/alert.rules.yml:/etc/prometheus/alert.rules.yml
+    networks:
+      - monitoring-net
+
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    # Complément : conserve datasources, dashboards et alertes entre deux redémarrages
+    volumes:
+      - grafana-data:/var/lib/grafana
+    networks:
+      - monitoring-net
+
+  # ------------------------------------------------------------------
+  # Étape 13 : Grafana Loki (tel que fourni dans le lab)
+  # ------------------------------------------------------------------
+  loki:
+    image: grafana/loki:2.8.4
+    container_name: loki
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - monitoring-net
+
+  # ------------------------------------------------------------------
+  # Étape 14 : agent de collecte des logs (Promtail) -> Loki
+  # ------------------------------------------------------------------
+  promtail:
+    image: grafana/promtail:2.8.4
+    container_name: promtail
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - ./promtail/promtail-config.yml:/etc/promtail/config.yml
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    networks:
+      - monitoring-net
+
+  # ------------------------------------------------------------------
+  # Étape 16 : Grafana Tempo (tel que fourni dans le lab + fichier de config)
+  # ------------------------------------------------------------------
+  tempo:
+    image: grafana/tempo:2.2.0
+    container_name: tempo
+    command: -config.file=/etc/tempo.yaml
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo.yaml
+    ports:
+      - "4317:4317" # OTLP gRPC receiver
+    networks:
+      - monitoring-net
+
+  # ------------------------------------------------------------------
+  # Les 3 API backend instrumentées (étapes 4, 5 et 6)
+  # Les noms de conteneurs correspondent aux cibles de prometheus.yml
+  # ------------------------------------------------------------------
+  spring-backend:
+    build: ./spring-backend
+    container_name: spring-backend
+    ports:
+      - "8080:8080"
+    environment:
+      # Étape 16 : export des traces OpenTelemetry vers Tempo
+      - OTEL_SERVICE_NAME=spring-backend
+      - OTEL_TRACES_EXPORTER=otlp
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_LOGS_EXPORTER=none
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo:4317
+    depends_on:
+      - tempo
+    networks:
+      - monitoring-net
+
+  nodejs-backend:
+    build: ./nodejs-backend
+    container_name: nodejs-backend
+    ports:
+      - "3001:3000" # 3000 est déjà pris par Grafana sur l'hôte
+    networks:
+      - monitoring-net
+
+  laravel-backend:
+    build: ./laravel-backend
+    container_name: laravel-backend
+    ports:
+      - "8000:8000"
+    networks:
+      - monitoring-net
+
+  # ------------------------------------------------------------------
+  # Étape 18 : générateur de charge k6 (lancé à la demande)
+  #   docker-compose run --rm k6
+  # ------------------------------------------------------------------
+  k6:
+    image: grafana/k6:0.54.0
+    profiles: ["load"]
+    volumes:
+      - ./k6:/scripts
+    command: run /scripts/load-test.js
+    networks:
+      - monitoring-net
+
+networks:
+  monitoring-net:
+    driver: bridge
+
+volumes:
+  grafana-data:

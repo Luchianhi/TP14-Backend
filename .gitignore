@@ -1,0 +1,34 @@
+# ---- Dépendances et builds ----
+node_modules/
+vendor/
+target/
+*.jar
+*.class
+
+# ---- Secrets et configuration locale ----
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+
+# ---- Journaux et données locales ----
+*.log
+*.sqlite
+storage/
+
+# ---- Fichiers d'outils / IDE / système ----
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ---- Documents de travail non demandés dans le rendu ----
+GUIDE_LAB14.md
+GUIDE_TESTS.md
