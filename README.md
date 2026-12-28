@@ -1,7 +1,7 @@
 # LAB 14 — Monitoring, observabilité et centralisation des logs avec Prometheus, Grafana et Docker
 
 **Module :** M10 – Développement Backend avec Java, Node.js et PHP
-**Étudiant :** _à compléter_  **Date :** 16/12/2026
+**Étudiant :** _Lucianhi_  **Date :** 16/12/2026
 
 Ce projet met en place une plateforme d'observabilité complète, couvrant les **3 piliers** (métriques, logs et traces), pour trois API backend orchestrées par Docker Compose.
 
